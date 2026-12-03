@@ -1,0 +1,298 @@
+{
+  "info": {
+    "name": "API Gestion des Stages",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Exécuter la collection dans l'ordre avec Run collection. Régler baseUrl sur l'adresse locale ou sur l'URL du service Render. Le scénario crée puis supprime un stage fictif."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Service disponible', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Créer un stage",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/stages",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "stages"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nom_etudiant\": \"Etudiant A\",\n  \"entreprise\": \"{{entrepriseTest}}\",\n  \"intitule\": \"Développement backend\",\n  \"date_debut\": \"2026-02-01\",\n  \"date_fin\": \"2026-07-31\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.unset('stageId');",
+              "pm.variables.set('entrepriseTest', 'Entreprise Demo ' + pm.variables.replaceIn('{{$guid}}'));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "if (pm.response.code !== 201) {",
+              "  pm.execution.setNextRequest(null);",
+              "} else {",
+              "  const stage = pm.response.json();",
+              "  pm.test('Identifiant de stage valide', () => pm.expect(Number.isInteger(stage.id) && stage.id > 0).to.be.true);",
+              "  if (Number.isInteger(stage.id) && stage.id > 0) {",
+              "    pm.variables.set('stageId', stage.id);",
+              "  } else {",
+              "    pm.execution.setNextRequest(null);",
+              "  }",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lister les stages",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/stages?entreprise={{entrepriseTest}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "stages"
+          ],
+          "query": [
+            {
+              "key": "entreprise",
+              "value": "{{entrepriseTest}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('La liste contient le stage créé', () => {",
+              "  const stageId = pm.variables.get('stageId');",
+              "  pm.expect(pm.response.json().some(stage => stage.id === stageId)).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consulter un stage",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/stages/{{stageId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "stages",
+            "{{stageId}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Le stage consulté correspond au stage créé', () => {",
+              "  pm.expect(pm.response.json().id).to.eql(pm.variables.get('stageId'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Modifier un stage",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/stages/{{stageId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "stages",
+            "{{stageId}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nom_etudiant\": \"Etudiant A\",\n  \"entreprise\": \"{{entrepriseTest}}\",\n  \"intitule\": \"Développement backend et Cloud\",\n  \"date_debut\": \"2026-02-01\",\n  \"date_fin\": \"2026-07-31\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Intitulé modifié', () => pm.expect(pm.response.json().intitule).to.eql('Développement backend et Cloud'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Supprimer un stage",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/stages/{{stageId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "stages",
+            "{{stageId}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vérifier que le stage supprimé est introuvable (404)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/stages/{{stageId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "stages",
+            "{{stageId}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dates invalides (422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/stages",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "stages"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nom_etudiant\": \"Etudiant A\",\n  \"entreprise\": \"Entreprise Alpha\",\n  \"intitule\": \"Développement backend\",\n  \"date_debut\": \"2026-08-01\",\n  \"date_fin\": \"2026-07-01\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('422 Unprocessable', () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# Blueprint Render (optionnel) : permet de créer le service en un clic
+# via "New > Blueprint". Sinon, créer un "Web Service" manuellement.
+services:
+  - type: web
+    name: gestion-stages-api-fastapi
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
